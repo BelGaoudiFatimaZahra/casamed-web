@@ -1,0 +1,15 @@
+[19/May/2026 12:30:07] "GET / HTTP/1.1" 200 4671
+[19/May/2026 12:30:07,571] - Broken pipe from ('127.0.0.1', 50669)
+[20/May/2026 10:10:11] "GET / HTTP/1.1" 200 4671
+[20/May/2026 10:10:11,669] - Broken pipe from ('127.0.0.1', 55147)
+[20/May/2026 10:11:51] "GET / HTTP/1.1" 200 4671
+[20/May/2026 10:11:52] "GET /static/medical/casamed-logo.svg HTTP/1.1" 200 644
+Not Found: /favicon.ico
+[20/May/2026 10:11:52] "GET /favicon.ico HTTP/1.1" 404 8011
+[20/May/2026 10:12:25] "GET / HTTP/1.1" 200 4671
+[20/May/2026 10:12:26] "GET /static/medical/casamed-logo.svg HTTP/1.1" 200 644
+Not Found: /favicon.ico
+[20/May/2026 10:12:27] "GET /favicon.ico HTTP/1.1" 404 8011
+[20/May/2026 10:17:42] "GET /login/ HTTP/1.1" 200 8904
+[20/May/2026 10:17:46] "GET / HTTP/1.1" 200 4671
+[20/May/2026 10:21:53] "GET /login/ HTTP/1.1" 200 8904

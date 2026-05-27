@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyses | CasaMed Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root, [data-theme="light"] {
+            --bg: #f4f6f8; --surface: #fff; --surface-2: #f8fafc;
+            --border: #e5e8eb; --border-soft: #eef0f3;
+            --text: #0f172a; --text-muted: #6b7280;
+            --blue: #2563eb; --blue-hover: #1d4ed8; --blue-soft: #dbeafe; --blue-text: #1e40af;
+            --green: #16a34a; --green-soft: #dcfce7;
+            --orange: #ea580c; --orange-soft: #ffedd5;
+            --red: #dc2626; --red-soft: #fee2e2;
+            --purple: #7c3aed; --purple-soft: #ede9fe;
+            --shadow: 0 1px 3px rgba(15,23,42,0.04), 0 4px 14px rgba(15,23,42,0.06);
+            --sidebar-bg: #1e293b; --sidebar-text: #cbd5e1;
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --surface: #1e293b; --surface-2: #273449;
+            --border: #334155; --border-soft: #2d3a52;
+            --text: #f1f5f9; --text-muted: #94a3b8;
+            --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: rgba(59,130,246,0.18); --blue-text: #93c5fd;
+            --green: #4ade80; --green-soft: rgba(74,222,128,0.15);
+            --orange: #fb923c; --orange-soft: rgba(251,146,60,0.15);
+            --red: #f87171; --red-soft: rgba(248,113,113,0.15);
+            --purple: #a78bfa; --purple-soft: rgba(167,139,250,0.18);
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.35);
+            --sidebar-bg: #0b1220; --sidebar-text: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; font-family: "Inter", system-ui, sans-serif;
+            background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s;
+        }
+        .layout { min-height: 100vh; display: grid; grid-template-columns: 240px 1fr; }
+        /* SIDEBAR (identique au dashboard) */
+        .sidebar { background: var(--sidebar-bg); color: var(--sidebar-text); padding: 22px 14px; display: flex; flex-direction: column; }
+        .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; margin-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .brand-logo { width: 36px; height: 36px; border-radius: 10px; background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat; display: block; color: transparent; font-size: 0; overflow: hidden; }
+        .brand-text { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
+        .brand-sub { display: block; font-size: 11px; color: var(--sidebar-text); font-weight: 500; }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 10px; color: var(--sidebar-text); text-decoration: none; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .nav a:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav a.active { background: var(--blue); color: #fff; }
+        .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; }
+        .theme-toggle-side, .logout-side { background: rgba(255,255,255,0.05); border: 0; color: var(--sidebar-text); padding: 10px 14px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none; text-align: left; display: flex; align-items: center; gap: 8px; }
+        .theme-toggle-side:hover, .logout-side:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+        /* MAIN */
+        .content { padding: 28px; }
+        .page-header { margin-bottom: 26px; }
+        .page-header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+        .page-header p { margin: 6px 0 0; color: var(--text-muted); font-size: 14px; }
+
+        /* SUMMARY */
+        .summary-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px; margin-bottom: 24px;
+        }
+        .summary-box {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+        }
+        .summary-box .label {
+            font-size: 12px; color: var(--text-muted); text-transform: uppercase;
+            letter-spacing: 0.05em; font-weight: 700;
+        }
+        .summary-box .value {
+            font-size: 30px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em;
+        }
+        /* CHARTS */
+        .charts-grid {
+            display: grid; grid-template-columns: 1fr 1.4fr; gap: 18px; margin-bottom: 22px;
+        }
+        .chart-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 22px;
+        }
+        .chart-card h3 {
+            margin: 0 0 14px; font-size: 15px; font-weight: 700;
+        }
+        .chart-canvas-wrap { position: relative; height: 300px; }
+        .chart-card.full { grid-column: 1 / -1; }
+
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { flex-direction: row; flex-wrap: wrap; padding: 14px; }
+            .brand { border: 0; padding: 0; margin: 0 12px 0 0; }
+            .nav { flex-direction: row; flex: 1; flex-wrap: wrap; }
+            .sidebar-footer { flex-direction: row; padding: 0; border: 0; margin: 0; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true"></div>
+                <div>
+                    <div class="brand-text">CasaMed</div>
+                    <span class="brand-sub">Administration</span>
+                </div>
+            </div>
+            <nav class="nav">
+                <a href="{% url 'admin_dashboard' %}">📊 Dashboard</a>
+                <a class="active" href="{% url 'admin_analytics' %}">📈 Analyses</a>
+                <a href="{% url 'admin_rdvs' %}">📅 Rendez-vous</a>
+                <a href="{% url 'admin_medecins' %}">👨‍⚕️ Medecins</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle-side" id="theme-toggle">🌙 Theme</button>
+                <a class="logout-side" href="{% url 'admin_logout' %}">⏻ Deconnexion</a>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="page-header">
+                <h1>Analyses</h1>
+                <p>Statistiques globales et performance des medecins</p>
+            </div>
+
+            <div class="summary-grid" id="summary-grid"></div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>RDV par statut</h3>
+                    <div class="chart-canvas-wrap"><canvas id="rdvStatusChart"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Revenus par medecin (DH)</h3>
+                    <div class="chart-canvas-wrap"><canvas id="doctorRevenueChart"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>Nombre de RDV par medecin</h3>
+                    <div class="chart-canvas-wrap"><canvas id="doctorAppointmentsChart"></canvas></div>
+                </div>
+                <div class="chart-card">
+                    <h3>RDV annules par medecin</h3>
+                    <div class="chart-canvas-wrap"><canvas id="doctorCancelledChart"></canvas></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    {{ analytics|json_script:"analytics-data" }}
+    <script>
+        // Theme
+        const html = document.documentElement;
+        const tg = document.getElementById("theme-toggle");
+        const saved = localStorage.getItem("casamed-theme") || "light";
+        html.setAttribute("data-theme", saved);
+        tg.textContent = saved === "dark" ? "☀ Theme" : "🌙 Theme";
+        tg.addEventListener("click", () => {
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("casamed-theme", next);
+            tg.textContent = next === "dark" ? "☀ Theme" : "🌙 Theme";
+            renderAll();
+        });
+
+        // Donnees
+        const analytics = JSON.parse(JSON.parse(document.getElementById("analytics-data").textContent));
+        let charts = [];
+
+        function getColors() {
+            const s = getComputedStyle(document.documentElement);
+            return {
+                text: s.getPropertyValue("--text").trim(),
+                muted: s.getPropertyValue("--text-muted").trim(),
+                grid: s.getPropertyValue("--border").trim(),
+                blue: s.getPropertyValue("--blue").trim(),
+                green: s.getPropertyValue("--green").trim(),
+                orange: s.getPropertyValue("--orange").trim(),
+                red: s.getPropertyValue("--red").trim(),
+                purple: s.getPropertyValue("--purple").trim(),
+                surface: s.getPropertyValue("--surface").trim(),
+            };
+        }
+
+        function renderSummary() {
+            const totalRdv = analytics.rdv_status_values.reduce((a, b) => a + b, 0);
+            const totalCancelled = analytics.rdv_status_values[3] || 0;
+            const totalRevenue = analytics.doctor_revenues.reduce((a, b) => a + b, 0);
+            document.getElementById("summary-grid").innerHTML = `
+                <div class="summary-box">
+                    <div class="label">Total rendez-vous</div>
+                    <div class="value">${totalRdv}</div>
+                </div>
+                <div class="summary-box">
+                    <div class="label">RDV annules</div>
+                    <div class="value">${totalCancelled}</div>
+                </div>
+                <div class="summary-box">
+                    <div class="label">Revenus (DH)</div>
+                    <div class="value">${totalRevenue}</div>
+                </div>
+            `;
+        }
+
+        function renderCharts() {
+            charts.forEach(c => c.destroy());
+            charts = [];
+            const c = getColors();
+            const scaleOpts = {
+                ticks: { color: c.muted, font: { size: 11 } },
+                grid: { color: c.grid }
+            };
+
+            charts.push(new Chart(document.getElementById("rdvStatusChart"), {
+                type: "doughnut",
+                data: {
+                    labels: analytics.rdv_status_labels,
+                    datasets: [{
+                        data: analytics.rdv_status_values,
+                        backgroundColor: [c.orange, c.green, c.blue, c.red],
+                        borderWidth: 3, borderColor: c.surface,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: "bottom", labels: { color: c.text, padding: 14 } } }
+                }
+            }));
+
+            charts.push(new Chart(document.getElementById("doctorRevenueChart"), {
+                type: "bar",
+                data: {
+                    labels: analytics.doctor_labels,
+                    datasets: [{
+                        label: "Revenus (DH)",
+                        data: analytics.doctor_revenues,
+                        backgroundColor: c.blue, borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ...scaleOpts }, x: scaleOpts }
+                }
+            }));
+
+            charts.push(new Chart(document.getElementById("doctorAppointmentsChart"), {
+                type: "bar",
+                data: {
+                    labels: analytics.doctor_labels,
+                    datasets: [{
+                        label: "RDV",
+                        data: analytics.doctor_appointments,
+                        backgroundColor: c.green, borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ...scaleOpts, ticks: { ...scaleOpts.ticks, precision: 0 } }, x: scaleOpts }
+                }
+            }));
+
+            charts.push(new Chart(document.getElementById("doctorCancelledChart"), {
+                type: "bar",
+                data: {
+                    labels: analytics.doctor_labels,
+                    datasets: [{
+                        label: "Annules",
+                        data: analytics.doctor_cancelled,
+                        backgroundColor: c.red, borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ...scaleOpts, ticks: { ...scaleOpts.ticks, precision: 0 } }, x: scaleOpts }
+                }
+            }));
+        }
+
+        function renderAll() {
+            renderSummary();
+            renderCharts();
+        }
+        renderAll();
+    </script>
+</body>
+</html>

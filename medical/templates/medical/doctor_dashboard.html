@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace Dr. {{ medecin.nom }} | CasaMed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ====================================================
+           THEME : LIGHT (par defaut) — palette blanc/gris/bleu
+           ==================================================== */
+        :root, [data-theme="light"] {
+            --bg:           #f4f6f8;
+            --surface:      #ffffff;
+            --surface-2:    #f8fafc;
+            --border:       #e5e8eb;
+            --border-soft:  #eef0f3;
+            --text:         #0f172a;
+            --text-muted:   #6b7280;
+            --text-soft:    #94a3b8;
+
+            --blue:         #2563eb;
+            --blue-hover:   #1d4ed8;
+            --blue-soft:    #dbeafe;
+            --blue-text:    #1e40af;
+
+            --green:        #16a34a;
+            --green-soft:   #dcfce7;
+            --orange:       #ea580c;
+            --orange-soft:  #ffedd5;
+            --red:          #dc2626;
+            --red-soft:     #fee2e2;
+            --purple:       #7c3aed;
+            --purple-soft:  #ede9fe;
+
+            --shadow:       0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.06);
+            --shadow-lg:    0 8px 28px rgba(15, 23, 42, 0.10);
+        }
+        /* ====================================================
+           THEME : DARK
+           ==================================================== */
+        [data-theme="dark"] {
+            --bg:           #0f172a;
+            --surface:      #1e293b;
+            --surface-2:    #273449;
+            --border:       #334155;
+            --border-soft:  #2d3a52;
+            --text:         #f1f5f9;
+            --text-muted:   #94a3b8;
+            --text-soft:    #64748b;
+
+            --blue:         #3b82f6;
+            --blue-hover:   #60a5fa;
+            --blue-soft:    rgba(59, 130, 246, 0.18);
+            --blue-text:    #93c5fd;
+
+            --green:        #4ade80;
+            --green-soft:   rgba(74, 222, 128, 0.15);
+            --orange:       #fb923c;
+            --orange-soft:  rgba(251, 146, 60, 0.15);
+            --red:          #f87171;
+            --red-soft:     rgba(248, 113, 113, 0.15);
+            --purple:       #a78bfa;
+            --purple-soft:  rgba(167, 139, 250, 0.18);
+
+            --shadow:       0 1px 3px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.35);
+            --shadow-lg:    0 10px 32px rgba(0,0,0,0.45);
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: "Inter", system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+            min-height: 100vh;
+        }
+
+        /* ===== TOPBAR ===== */
+        .topbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat;
+            display: block;
+            color: transparent;
+            font-size: 0;
+            overflow: hidden;
+        }
+        .brand-sub {
+            display: block;
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-top: 1px;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .doctor-name-tag {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .theme-toggle {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        .theme-toggle:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+        }
+        .logout-btn {
+            background: var(--red-soft);
+            color: var(--red);
+            border: 1px solid transparent;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 13px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .logout-btn:hover {
+            background: var(--red);
+            color: #fff;
+        }
+
+        /* ===== CONTENT ===== */
+        .content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 28px;
+        }
+
+        .doctor-header {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+        .doctor-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--blue), var(--blue-hover));
+            color: #fff;
+            display: grid;
+            place-items: center;
+            font-size: 26px;
+            font-weight: 800;
+            box-shadow: var(--shadow);
+        }
+        .doctor-meta h1 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: -0.02em;
+            font-weight: 700;
+        }
+        .doctor-meta p {
+            margin: 4px 0 0;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* ===== STATS ===== */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-bottom: 26px;
+        }
+        .stat {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            transition: all 0.2s;
+        }
+        .stat:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+        .stat .label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .stat .value {
+            font-size: 28px;
+            font-weight: 800;
+            margin-top: 6px;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+        .stat .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .stat.blue   .icon { background: var(--blue-soft);   color: var(--blue-text); }
+        .stat.orange .icon { background: var(--orange-soft); color: var(--orange); }
+        .stat.green  .icon { background: var(--green-soft);  color: var(--green); }
+        .stat.red    .icon { background: var(--red-soft);    color: var(--red); }
+        .stat.purple .icon { background: var(--purple-soft); color: var(--purple); }
+
+        /* ===== CHARTS ===== */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+        .chart-card {
+            background: var(--surface);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 20px;
+        }
+        .chart-card h3 {
+            margin: 0 0 14px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .chart-canvas-wrap {
+            position: relative;
+            height: 260px;
+        }
+
+        /* ===== TABLE RDV ===== */
+        .panel {
+            background: var(--surface);
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            padding: 22px;
+        }
+        .panel h2 {
+            margin: 0 0 18px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        table.rdv-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table.rdv-table thead th {
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+        }
+        table.rdv-table tbody td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border-soft);
+            font-size: 14px;
+            color: var(--text);
+            vertical-align: middle;
+        }
+        table.rdv-table tbody tr:hover {
+            background: var(--surface-2);
+        }
+        .patient-cell strong { color: var(--text); }
+        .patient-cell small  { color: var(--text-muted); }
+
+        .statut {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .statut.en_attente { background: var(--orange-soft); color: var(--orange); }
+        .statut.confirme   { background: var(--green-soft);  color: var(--green); }
+        .statut.annule     { background: var(--red-soft);    color: var(--red); }
+        .statut.termine    { background: var(--blue-soft);   color: var(--blue-text); }
+
+        .paiement-badge {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .paiement-badge.paye       { background: var(--green-soft);  color: var(--green); }
+        .paiement-badge.en_attente { background: var(--orange-soft); color: var(--orange); }
+        .paiement-badge.rembourse  { background: var(--surface-2);   color: var(--text-muted); }
+
+        .actions-cell {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-mini {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+        .btn-mini:hover { transform: translateY(-1px); }
+        .btn-confirmer  { background: var(--green-soft);  color: var(--green); }
+        .btn-confirmer:hover { background: var(--green); color: #fff; }
+        .btn-terminer   { background: var(--blue-soft);   color: var(--blue-text); }
+        .btn-terminer:hover { background: var(--blue); color: #fff; }
+        .btn-annulerm   { background: var(--orange-soft); color: var(--orange); }
+        .btn-annulerm:hover { background: var(--orange); color: #fff; }
+        .btn-supprimer  { background: var(--red-soft);    color: var(--red); }
+        .btn-supprimer:hover { background: var(--red); color: #fff; }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 50px 20px;
+        }
+        .empty-state h3 { color: var(--text); margin: 0 0 6px; }
+
+        @media (max-width: 900px) {
+            .charts-grid { grid-template-columns: 1fr; }
+            .topbar { padding: 12px 16px; }
+            .content { padding: 18px; }
+        }
+        @media (max-width: 700px) {
+            .doctor-name-tag { display: none; }
+            table.rdv-table thead { display: none; }
+            table.rdv-table tbody td { display: block; padding: 6px 0; border: 0; }
+            table.rdv-table tbody tr {
+                display: block;
+                padding: 14px;
+                border-bottom: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- TOPBAR -->
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-logo" aria-hidden="true"></div>
+            <div>
+                CasaMed
+                <span class="brand-sub">Espace medecin</span>
+            </div>
+        </div>
+        <nav style="display:flex;gap:8px;">
+            <a href="{% url 'doctor_dashboard' %}" style="padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;color:var(--blue-text);background:var(--blue-soft);text-decoration:none;">Dashboard</a>
+            <a href="{% url 'doctor_calendar' %}"  style="padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;color:var(--text-muted);background:transparent;text-decoration:none;">Calendrier</a>
+            <a href="{% url 'doctor_profile' %}"   style="padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px;color:var(--text-muted);background:transparent;text-decoration:none;">Mon profil</a>
+        </nav>
+        <div class="topbar-right">
+            <span class="doctor-name-tag">Dr. {{ medecin.nom }} {{ medecin.prenom }}</span>
+            <button class="theme-toggle" id="theme-toggle" title="Changer le theme">🌙</button>
+            <a class="logout-btn" href="{% url 'doctor_logout' %}">Deconnexion</a>
+        </div>
+    </header>
+
+    <main class="content">
+        <!-- HEADER MEDECIN -->
+        <div class="doctor-header">
+            <div class="doctor-avatar">{{ medecin.prenom|first }}{{ medecin.nom|first }}</div>
+            <div class="doctor-meta">
+                <h1>Dr. {{ medecin.nom }} {{ medecin.prenom }}</h1>
+                <p>{{ medecin.specialite }} · {{ medecin.ville }} · {{ medecin.email }}</p>
+            </div>
+        </div>
+
+        <!-- BANDEAU : Prix de consultation par defaut -->
+        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; margin-bottom: 22px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 220px;">
+                <div style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">Mon prix de consultation par defaut</div>
+                <div style="font-size: 14px; color: var(--text); margin-top: 4px;">Applique automatiquement aux nouveaux RDV. Les patients ne peuvent pas le modifier.</div>
+            </div>
+            <input type="number" id="prix-default-input" value="{{ medecin.prix_consultation }}" min="0" step="50"
+                   style="width: 130px; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 700; text-align: right;">
+            <span style="font-weight: 700; color: var(--text-muted);">DH</span>
+            <button id="save-prix-default" class="btn-mini btn-confirmer" style="height: 42px; padding: 0 18px;">Mettre a jour</button>
+            <span id="prix-default-feedback" style="font-size: 13px;"></span>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats">
+            <div class="stat blue">
+                <div class="icon">📋</div>
+                <div class="label">Total RDV</div>
+                <div class="value">{{ stats.total_rdv }}</div>
+            </div>
+            <div class="stat orange">
+                <div class="icon">⏳</div>
+                <div class="label">En attente</div>
+                <div class="value">{{ stats.rdv_en_attente }}</div>
+            </div>
+            <div class="stat green">
+                <div class="icon">✓</div>
+                <div class="label">Confirmes</div>
+                <div class="value">{{ stats.rdv_confirmes }}</div>
+            </div>
+            <div class="stat purple">
+                <div class="icon">🏁</div>
+                <div class="label">Termines</div>
+                <div class="value">{{ stats.rdv_termines }}</div>
+            </div>
+            <div class="stat red">
+                <div class="icon">✕</div>
+                <div class="label">Annules</div>
+                <div class="value">{{ stats.rdv_annules }}</div>
+            </div>
+            <div class="stat blue">
+                <div class="icon">👥</div>
+                <div class="label">Patients</div>
+                <div class="value">{{ stats.patients_uniques }}</div>
+            </div>
+            <div class="stat green">
+                <div class="icon">💰</div>
+                <div class="label">Recettes (DH)</div>
+                <div class="value">{{ stats.recettes_totales }}</div>
+            </div>
+        </div>
+
+        <!-- DIAGRAMMES -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>RDV par statut</h3>
+                <div class="chart-canvas-wrap"><canvas id="chart-status"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>RDV des 6 derniers mois</h3>
+                <div class="chart-canvas-wrap"><canvas id="chart-monthly"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Recettes des 6 derniers mois (DH)</h3>
+                <div class="chart-canvas-wrap"><canvas id="chart-revenue"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Top 5 patients</h3>
+                <div class="chart-canvas-wrap"><canvas id="chart-patients"></canvas></div>
+            </div>
+        </div>
+
+        <!-- TABLEAU DES RDV -->
+        <div class="panel">
+            <h2>Mes rendez-vous ({{ stats.total_rdv }})</h2>
+            {% if rendez_vous %}
+            <table class="rdv-table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Date</th>
+                        <th>Heure</th>
+                        <th>Statut</th>
+                        <th>Paiement</th>
+                        <th>Prix</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rdv in rendez_vous %}
+                        <tr data-rdv-id="{{ rdv.id }}">
+                            <td class="patient-cell">
+                                <strong>{{ rdv.patient.prenom }} {{ rdv.patient.nom }}</strong><br>
+                                <small>{{ rdv.patient.email }}</small>
+                            </td>
+                            <td>{{ rdv.date|date:"d/m/Y" }}</td>
+                            <td>{{ rdv.heure|time:"H:i" }}</td>
+                            <td><span class="statut {{ rdv.statut }}">{{ rdv.get_statut_display }}</span></td>
+                            <td><span class="paiement-badge {{ rdv.paiement }}">{{ rdv.get_paiement_display }}</span></td>
+                            <td>
+                                <span class="prix-display" data-rdv-id="{{ rdv.id }}" style="cursor: pointer; padding: 4px 10px; border-radius: 6px; background: var(--surface-2); font-weight: 700; display: inline-block;" title="Cliquer pour modifier">
+                                    <strong>{{ rdv.montant }}</strong> DH ✎
+                                </span>
+                            </td>
+                            <td class="actions-cell">
+                                {% if rdv.statut == 'en_attente' %}
+                                    <button class="btn-mini btn-confirmer" data-action="confirme" data-rdv-id="{{ rdv.id }}">Confirmer</button>
+                                    <button class="btn-mini btn-annulerm"  data-action="annule"   data-rdv-id="{{ rdv.id }}">Refuser</button>
+                                {% elif rdv.statut == 'confirme' %}
+                                    <button class="btn-mini btn-terminer"  data-action="termine"  data-rdv-id="{{ rdv.id }}">Terminer</button>
+                                    <button class="btn-mini btn-annulerm"  data-action="annule"   data-rdv-id="{{ rdv.id }}">Annuler</button>
+                                {% endif %}
+                                <a href="{% url 'doctor_dossier' rdv.id %}" class="btn-mini" style="background:var(--purple-soft);color:var(--purple);text-decoration:none;display:inline-flex;align-items:center;gap:4px;">📋 Dossier</a>
+                                <button class="btn-mini btn-supprimer" data-delete="1" data-rdv-id="{{ rdv.id }}">Supprimer</button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <div class="empty-state">
+                    <h3>Aucun rendez-vous</h3>
+                    <p>Quand un patient prendra RDV avec vous, il apparaitra ici.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    {% csrf_token %}
+    {{ charts_data|json_script:"charts-data" }}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        // ============ THEME (clair / sombre) ============
+        const html = document.documentElement;
+        const themeToggle = document.getElementById("theme-toggle");
+        const savedTheme = localStorage.getItem("casamed-theme") || "light";
+        html.setAttribute("data-theme", savedTheme);
+        themeToggle.textContent = savedTheme === "dark" ? "☀" : "🌙";
+
+        themeToggle.addEventListener("click", () => {
+            const current = html.getAttribute("data-theme");
+            const next = current === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("casamed-theme", next);
+            themeToggle.textContent = next === "dark" ? "☀" : "🌙";
+            // Re-render charts pour appliquer les couleurs du theme
+            renderCharts();
+        });
+
+        // ============ CHARTS ============
+        const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+        const chartsData = JSON.parse(document.getElementById("charts-data").textContent);
+        let chartInstances = [];
+
+        function getThemeColors() {
+            const styles = getComputedStyle(document.documentElement);
+            return {
+                text:    styles.getPropertyValue("--text").trim(),
+                muted:   styles.getPropertyValue("--text-muted").trim(),
+                grid:    styles.getPropertyValue("--border").trim(),
+                blue:    styles.getPropertyValue("--blue").trim(),
+                green:   styles.getPropertyValue("--green").trim(),
+                orange:  styles.getPropertyValue("--orange").trim(),
+                red:     styles.getPropertyValue("--red").trim(),
+                purple:  styles.getPropertyValue("--purple").trim(),
+                surface: styles.getPropertyValue("--surface").trim(),
+            };
+        }
+
+        function renderCharts() {
+            // Detruit les anciennes instances
+            chartInstances.forEach(c => c.destroy());
+            chartInstances = [];
+
+            const colors = getThemeColors();
+            const statusColors = [colors.orange, colors.green, colors.blue, colors.red];
+
+            const commonScaleOpts = {
+                ticks: { color: colors.muted, font: { size: 11 } },
+                grid:  { color: colors.grid }
+            };
+
+            // 1) Donut : RDV par statut
+            chartInstances.push(new Chart(document.getElementById("chart-status"), {
+                type: "doughnut",
+                data: {
+                    labels: chartsData.status.labels,
+                    datasets: [{
+                        data: chartsData.status.data,
+                        backgroundColor: statusColors,
+                        borderWidth: 3,
+                        borderColor: colors.surface,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { padding: 14, font: { size: 12 }, color: colors.text }
+                        }
+                    }
+                }
+            }));
+
+            // 2) Barres : RDV par mois
+            chartInstances.push(new Chart(document.getElementById("chart-monthly"), {
+                type: "bar",
+                data: {
+                    labels: chartsData.monthly.labels,
+                    datasets: [{
+                        label: "RDV",
+                        data: chartsData.monthly.rdv,
+                        backgroundColor: colors.blue,
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ...commonScaleOpts, ticks: { ...commonScaleOpts.ticks, precision: 0 } }, x: commonScaleOpts }
+                }
+            }));
+
+            // 3) Ligne : Recettes par mois
+            chartInstances.push(new Chart(document.getElementById("chart-revenue"), {
+                type: "line",
+                data: {
+                    labels: chartsData.monthly.labels,
+                    datasets: [{
+                        label: "Recettes (DH)",
+                        data: chartsData.monthly.revenus,
+                        borderColor: colors.blue,
+                        backgroundColor: colors.blue + "33",
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: colors.blue,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ...commonScaleOpts }, x: commonScaleOpts }
+                }
+            }));
+
+            // 4) Barres horizontales : Top patients
+            const tpEl = document.getElementById("chart-patients");
+            if (tpEl && chartsData.top_patients.labels.length) {
+                chartInstances.push(new Chart(tpEl, {
+                    type: "bar",
+                    data: {
+                        labels: chartsData.top_patients.labels,
+                        datasets: [{
+                            label: "RDV",
+                            data: chartsData.top_patients.data,
+                            backgroundColor: colors.purple,
+                            borderRadius: 8,
+                        }]
+                    },
+                    options: {
+                        indexAxis: "y",
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ...commonScaleOpts, ticks: { ...commonScaleOpts.ticks, precision: 0 } }, y: commonScaleOpts }
+                    }
+                }));
+            } else if (tpEl) {
+                tpEl.parentElement.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:40px 0;">Pas encore de patients.</p>';
+            }
+        }
+        renderCharts();
+
+        // ============ PRIX PAR DEFAUT (medecin) ============
+        const prixDefaultInput = document.getElementById("prix-default-input");
+        const prixDefaultBtn   = document.getElementById("save-prix-default");
+        const prixDefaultFb    = document.getElementById("prix-default-feedback");
+
+        prixDefaultBtn.addEventListener("click", async () => {
+            const val = Number(prixDefaultInput.value);
+            if (isNaN(val) || val < 0) {
+                prixDefaultFb.textContent = "Montant invalide";
+                prixDefaultFb.style.color = "var(--red)";
+                return;
+            }
+            prixDefaultBtn.disabled = true;
+            prixDefaultFb.textContent = "Enregistrement...";
+            prixDefaultFb.style.color = "var(--text-muted)";
+            try {
+                const res = await fetch("{% url 'doctor_change_prix_default' %}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+                    body: JSON.stringify({ prix_consultation: val }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    prixDefaultFb.textContent = `✓ Prix par defaut : ${data.prix_consultation} DH`;
+                    prixDefaultFb.style.color = "var(--green)";
+                } else {
+                    prixDefaultFb.textContent = data.error || "Erreur";
+                    prixDefaultFb.style.color = "var(--red)";
+                }
+            } catch (e) {
+                prixDefaultFb.textContent = "Erreur reseau";
+                prixDefaultFb.style.color = "var(--red)";
+            } finally {
+                prixDefaultBtn.disabled = false;
+            }
+        });
+
+        // ============ EDIT PRIX D'UN RDV INDIVIDUEL ============
+        document.querySelectorAll(".prix-display").forEach((el) => {
+            el.addEventListener("click", async () => {
+                const rdvId = el.dataset.rdvId;
+                const current = parseInt(el.querySelector("strong").textContent, 10);
+                const nouveau = prompt(`Nouveau prix pour ce RDV (en DH) :`, current);
+                if (nouveau === null) return;
+                const val = Number(nouveau);
+                if (isNaN(val) || val < 0) { alert("Montant invalide."); return; }
+                try {
+                    const res = await fetch(`/medecin/rdv/${rdvId}/prix/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+                        body: JSON.stringify({ montant: val }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        el.querySelector("strong").textContent = data.montant;
+                    } else {
+                        alert(data.error || "Erreur");
+                    }
+                } catch (e) {
+                    alert("Erreur reseau");
+                }
+            });
+        });
+
+        // ============ ACTIONS RDV ============
+        document.querySelectorAll(".btn-mini").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+                const rdvId = btn.dataset.rdvId;
+                // Suppression
+                if (btn.dataset.delete === "1") {
+                    if (!confirm("Supprimer definitivement ce rendez-vous ?")) return;
+                    btn.disabled = true;
+                    try {
+                        const res = await fetch(`/medecin/rdv/${rdvId}/supprimer/`, {
+                            method: "POST",
+                            headers: { "X-CSRFToken": csrfToken },
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.success) window.location.reload();
+                        else { alert(data.error || "Erreur"); btn.disabled = false; }
+                    } catch (err) { alert("Erreur reseau"); btn.disabled = false; }
+                    return;
+                }
+                // Changement de statut
+                const action = btn.dataset.action;
+                const labels = { confirme: "confirmer", annule: "annuler / refuser", termine: "terminer" };
+                if (!confirm(`Voulez-vous vraiment ${labels[action]} ce rendez-vous ?`)) return;
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/medecin/rdv/${rdvId}/statut/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+                        body: JSON.stringify({ statut: action }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) window.location.reload();
+                    else { alert(data.error || "Erreur"); btn.disabled = false; }
+                } catch (err) { alert("Erreur reseau"); btn.disabled = false; }
+            });
+        });
+    </script>
+</body>
+</html>

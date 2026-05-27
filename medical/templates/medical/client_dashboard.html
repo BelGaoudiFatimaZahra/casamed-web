@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medecins | CasaMed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""
+    >
+    <style>
+        :root {
+            --blue: #2563eb;
+            --blue-hover: #1d4ed8;
+            --blue-soft: #dbeafe;
+            --blue-text: #1e40af;
+            --green: #2563eb;
+            --green-dark: #1d4ed8;
+            --red: #dc2626;
+            --red-soft: #fee2e2;
+            --bg: #f4f6f8;
+            --text: #0f172a;
+            --muted: #6b7280;
+            --line: #e5e8eb;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Poppins", sans-serif;
+            color: var(--text);
+            background: linear-gradient(180deg, #f8fafc 0%, var(--bg) 100%);
+        }
+        .app {
+            width: min(1560px, calc(100vw - 18px));
+            margin: 10px auto;
+            border-radius: 22px;
+            overflow: hidden;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 24px 70px rgba(27, 47, 33, 0.14);
+            border: 1px solid rgba(255,255,255,0.7);
+        }
+        .topbar {
+            height: 72px;
+            background: rgba(255,255,255,0.96);
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 28px;
+            font-weight: 800;
+            color: #2563eb;
+            letter-spacing: -0.04em;
+        }
+        .brand .logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat;
+            display: inline-block;
+            flex: 0 0 38px;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        .logout {
+            color: #d05258;
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            min-height: calc(100vh - 120px);
+        }
+        .sidebar {
+            background: linear-gradient(180deg, rgba(255,255,255,0.97), rgba(248,251,248,0.97));
+            border-right: 1px solid var(--line);
+            padding: 18px 14px;
+            overflow: auto;
+        }
+        /* Panneau Mes RDV permanent */
+        .my-appointments {
+            background: #fff;
+            border: 1px solid #e5e8eb;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 22px rgba(30, 70, 40, 0.06);
+        }
+        .my-appointments h3 {
+            margin: 0 0 10px;
+            font-size: 16px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .my-appointments h3 .count-pill {
+            font-size: 11px;
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+        .appt-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .appt-card {
+            border: 1px solid #e5e8eb;
+            border-radius: 12px;
+            padding: 10px;
+            background: #f8fafc;
+            font-size: 13px;
+        }
+        .appt-card .doctor {
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .appt-card .specialite {
+            color: #6b7280;
+            font-size: 12px;
+            margin: 2px 0 4px;
+        }
+        .appt-card .when {
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .appt-card .montant {
+            color: #6b7280;
+            font-size: 11px;
+            margin-top: 2px;
+        }
+        .appt-card .actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 6px;
+        }
+        .appt-card .btn-cancel-small {
+            background: transparent;
+            border: 1px solid #d4a8a8;
+            color: #a73030;
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .empty-msg {
+            color: #9ca3af;
+            font-size: 13px;
+            text-align: center;
+            padding: 8px 0;
+        }
+        .section-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .section-head h2 {
+            margin: 0;
+            font-size: 27px;
+            letter-spacing: -0.04em;
+        }
+        .badge {
+            height: 24px;
+            padding: 0 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .chip {
+            border: 0;
+            border-radius: 999px;
+            padding: 8px 14px;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5d7066;
+            background: #f3f7f4;
+            cursor: pointer;
+        }
+        .chip.active {
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            color: #fff;
+        }
+        .doctor-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .doctor-card {
+            display: grid;
+            grid-template-columns: 46px 1fr auto;
+            gap: 12px;
+            padding: 12px 8px;
+            border-radius: 18px;
+            background: rgba(255,255,255,0.94);
+        }
+        .doctor-card img {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #e5e8eb;
+        }
+        .doctor-name {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .doctor-speciality {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 2px;
+        }
+        .doctor-desc {
+            margin: 6px 0 0;
+            color: #6b7280;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .doctor-meta {
+            margin-top: 8px;
+            color: #6b7280;
+            font-size: 12px;
+        }
+        .rdv-btn {
+            height: 30px;
+            min-width: 52px;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .map-panel {
+            position: relative;
+            min-height: 760px;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 760px;
+        }
+        .rdv-floating {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            z-index: 600;
+            border-radius: 999px;
+            padding: 11px 16px;
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 18px 34px rgba(38, 121, 62, 0.26);
+        }
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px;
+        }
+        /* ====== MODAL ====== */
+        .modal-backdrop {
+            position: fixed; inset: 0;
+            background: rgba(15, 30, 22, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal {
+            background: #fff;
+            border-radius: 22px;
+            padding: 28px;
+            width: min(440px, calc(100vw - 32px));
+            box-shadow: 0 30px 70px rgba(20, 50, 30, 0.25);
+        }
+        .modal h3 {
+            margin: 0 0 6px;
+            font-size: 22px;
+            letter-spacing: -0.02em;
+        }
+        .modal .doctor-info {
+            color: var(--muted);
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+        .modal label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 10px 0 6px;
+            color: #0f172a;
+        }
+        .modal input, .modal select {
+            width: 100%;
+            height: 44px;
+            border: 1px solid #d9eadc;
+            border-radius: 10px;
+            padding: 0 12px;
+            font: inherit;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .modal-actions button {
+            flex: 1;
+            height: 46px;
+            border-radius: 10px;
+            border: 0;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-cancel {
+            background: #f1f5f2;
+            color: #455c52;
+        }
+        .btn-confirm {
+            background: linear-gradient(180deg, #2563eb, #1d4ed8);
+            color: #fff;
+        }
+        .modal-feedback {
+            margin-top: 10px;
+            font-size: 13px;
+            min-height: 18px;
+        }
+        .modal-feedback.error { color: #b24747; }
+        .modal-feedback.ok { color: #1d4ed8; }
+        /* ====== MES RDV ====== */
+        .rdv-floating {
+            cursor: pointer;
+            border: 0;
+        }
+        .rdv-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 420px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .rdv-item {
+            border: 1px solid #e5eee7;
+            border-radius: 12px;
+            padding: 12px;
+            background: #f8fafc;
+        }
+        .rdv-item .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .rdv-item .meta {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        .rdv-item .statut {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        .statut.en_attente { background: #fff5d4; color: #8a6d05; }
+        .statut.confirme   { background: #dbeafe; color: #1e40af; }
+        .statut.annule     { background: #f9dcdc; color: #a73030; }
+        .statut.termine    { background: #dee5ff; color: #2a3c8a; }
+        .btn-annuler {
+            margin-top: 8px;
+            background: transparent;
+            border: 1px solid #d4a8a8;
+            color: #a73030;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        @media (max-width: 1080px) {
+            .layout { grid-template-columns: 1fr; }
+            .map-panel, #map { min-height: 520px; }
+        }
+        @media (max-width: 700px) {
+            .app { width: calc(100vw - 8px); margin: 4px auto; }
+            .topbar {
+                height: auto;
+                padding: 14px;
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .doctor-card { grid-template-columns: 46px 1fr; }
+            .rdv-btn { grid-column: 2; justify-self: start; margin-top: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="topbar">
+            <div class="brand"><span class="logo"></span>CasaMed</div>
+            <div class="topbar-right">
+                <a href="{% url 'patient_dossier' %}" style="color:#1e40af;font-weight:700;text-decoration:none;padding:6px 12px;background:#dbeafe;border-radius:8px;font-size:13px;">📋 Mon dossier</a>
+                <span>◉ {{ patient.prenom }} {{ patient.nom }}</span>
+                <a class="logout" href="{% url 'client_logout' %}">⟨Deconnecter⟩</a>
+                <span>•</span>
+            </div>
+        </header>
+
+        <main class="layout">
+            <aside class="sidebar">
+                <!-- PANNEAU PERMANENT : MES RENDEZ-VOUS -->
+                <div class="my-appointments">
+                    <h3>
+                        Mes rendez-vous
+                        <span class="count-pill">{{ mes_rdvs|length }}</span>
+                    </h3>
+                    <div class="appt-list">
+                        {% for rdv in mes_rdvs %}
+                            <div class="appt-card" data-rdv-id="{{ rdv.id }}">
+                                <div class="doctor">
+                                    <span>Dr. {{ rdv.medecin.nom }} {{ rdv.medecin.prenom }}</span>
+                                    <span class="statut {{ rdv.statut }}">{{ rdv.get_statut_display }}</span>
+                                </div>
+                                <div class="specialite">{{ rdv.medecin.specialite }}</div>
+                                <div class="when">{{ rdv.date|date:"d/m/Y" }} a {{ rdv.heure|time:"H:i" }}</div>
+                                <div class="montant">{{ rdv.montant }} DH — {{ rdv.get_paiement_display }}</div>
+                                {% if rdv.statut == 'en_attente' or rdv.statut == 'confirme' %}
+                                    <div class="actions">
+                                        <button type="button" class="btn-cancel-small btn-annuler-side" data-rdv-id="{{ rdv.id }}">Annuler</button>
+                                    </div>
+                                {% elif rdv.statut == 'termine' and not rdv.avis_laisse %}
+                                    <div class="actions">
+                                        <button type="button" class="btn-cancel-small btn-avis"
+                                                style="background:#dbeafe;border-color:#bfdbfe;color:#1e40af;"
+                                                data-rdv-id="{{ rdv.id }}"
+                                                data-medecin="Dr. {{ rdv.medecin.nom }} {{ rdv.medecin.prenom }}">
+                                            ⭐ Laisser un avis
+                                        </button>
+                                    </div>
+                                {% elif rdv.statut == 'termine' and rdv.avis_laisse %}
+                                    <div style="font-size:11px;color:#1e40af;margin-top:4px;">✓ Avis laisse ({{ rdv.note }}/5)</div>
+                                {% endif %}
+                            </div>
+                        {% empty %}
+                            <p class="empty-msg">Aucun rendez-vous pour l'instant.<br>Choisissez un medecin pour reserver.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="section-head">
+                    <h2>Medecins</h2>
+                    <span class="badge" id="doctor-count">0 Disponibles</span>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input id="search-input" type="search" placeholder="🔍 Rechercher un medecin..."
+                           style="flex:1;height:40px;padding:0 12px;border:1px solid #d9eadc;border-radius:10px;font:inherit;font-size:14px;background:#fff;">
+                    <select id="sort-select"
+                           style="width:130px;height:40px;padding:0 10px;border:1px solid #d9eadc;border-radius:10px;font:inherit;font-size:13px;background:#fff;cursor:pointer;">
+                        <option value="nom">Trier : Nom</option>
+                        <option value="note">Trier : Note ↓</option>
+                        <option value="prix_asc">Prix ↑</option>
+                        <option value="prix_desc">Prix ↓</option>
+                    </select>
+                </div>
+
+                <div class="chips" id="chips">
+                    <button class="chip active" data-filter="Tous" type="button">Tous</button>
+                    {% for specialite in specialites %}
+                        <button class="chip" data-filter="{{ specialite }}" type="button">{{ specialite }}</button>
+                    {% endfor %}
+                </div>
+
+                <section class="doctor-list" id="doctor-list"></section>
+            </aside>
+
+            <section class="map-panel">
+                <div id="map"></div>
+                <button type="button" class="rdv-floating" id="open-mes-rdv">Mes RDV (<span id="rdv-count">{{ mes_rdvs|length }}</span>)</button>
+            </section>
+        </main>
+    </div>
+
+    {% csrf_token %}
+
+    <!-- MODAL : Prendre un RDV -->
+    <div class="modal-backdrop" id="modal-rdv">
+        <div class="modal">
+            <h3>Prendre un rendez-vous</h3>
+            <div class="doctor-info" id="modal-doctor-info">—</div>
+            <label for="rdv-date">Date</label>
+            <input type="date" id="rdv-date" required>
+            <label for="rdv-heure">Heure</label>
+            <select id="rdv-heure" required>
+                <option value="">— choisir un creneau —</option>
+                <option value="09:00">09:00</option>
+                <option value="09:30">09:30</option>
+                <option value="10:00">10:00</option>
+                <option value="10:30">10:30</option>
+                <option value="11:00">11:00</option>
+                <option value="11:30">11:30</option>
+                <option value="14:00">14:00</option>
+                <option value="14:30">14:30</option>
+                <option value="15:00">15:00</option>
+                <option value="15:30">15:30</option>
+                <option value="16:00">16:00</option>
+                <option value="16:30">16:30</option>
+            </select>
+            <div id="modal-prix-info" style="margin: 14px 0; padding: 14px; background: #eff6ff; border-radius: 10px; display: flex; align-items: center; justify-content: space-between;">
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;">Tarif consultation</div>
+                    <div style="font-size: 13px; color: #6b7280; margin-top: 2px;">Fixe par le medecin</div>
+                </div>
+                <div style="font-size: 22px; font-weight: 800; color: #1e40af;" id="modal-prix-value">300 DH</div>
+            </div>
+            <div class="modal-feedback" id="modal-feedback"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-close-rdv">Annuler</button>
+                <button type="button" class="btn-confirm" id="btn-confirm-rdv">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL : Laisser un avis -->
+    <div class="modal-backdrop" id="modal-avis">
+        <div class="modal">
+            <h3>Laisser un avis</h3>
+            <div class="doctor-info" id="avis-medecin">—</div>
+            <label style="font-size:13px;font-weight:600;color:#0f172a;display:block;margin-bottom:8px;">Note</label>
+            <div id="stars-input" style="display:flex;gap:4px;font-size:30px;cursor:pointer;user-select:none;margin-bottom:14px;">
+                <span data-star="1" style="color:#d1d5db;">★</span>
+                <span data-star="2" style="color:#d1d5db;">★</span>
+                <span data-star="3" style="color:#d1d5db;">★</span>
+                <span data-star="4" style="color:#d1d5db;">★</span>
+                <span data-star="5" style="color:#d1d5db;">★</span>
+            </div>
+            <label style="font-size:13px;font-weight:600;color:#0f172a;display:block;margin-bottom:6px;">Commentaire (optionnel)</label>
+            <textarea id="avis-commentaire" rows="4" placeholder="Votre experience..."
+                      style="width:100%;padding:10px;border:1px solid #d9eadc;border-radius:10px;font:inherit;font-size:14px;resize:vertical;"></textarea>
+            <div class="modal-feedback" id="avis-feedback"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-close-avis">Annuler</button>
+                <button type="button" class="btn-confirm" id="btn-send-avis">Envoyer l'avis</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL : Mes RDV -->
+    <div class="modal-backdrop" id="modal-mes-rdv">
+        <div class="modal">
+            <h3>Mes rendez-vous</h3>
+            <div class="rdv-list" id="rdv-list-container">
+                {% for rdv in mes_rdvs %}
+                    <div class="rdv-item" data-rdv-id="{{ rdv.id }}">
+                        <div class="top">
+                            <span>Dr. {{ rdv.medecin.nom }} {{ rdv.medecin.prenom }}</span>
+                            <span class="statut {{ rdv.statut }}">{{ rdv.get_statut_display }}</span>
+                        </div>
+                        <div class="meta">{{ rdv.medecin.specialite }} — {{ rdv.date|date:"d/m/Y" }} a {{ rdv.heure|time:"H:i" }} — {{ rdv.montant }} DH</div>
+                        {% if rdv.statut == 'en_attente' or rdv.statut == 'confirme' %}
+                            <button type="button" class="btn-annuler" data-rdv-id="{{ rdv.id }}">Annuler ce RDV</button>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p style="color: #6b7280; font-size: 14px;">Aucun rendez-vous pour l'instant.</p>
+                {% endfor %}
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-close-mes-rdv">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    {{ medecins|json_script:"medecins-data" }}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        const medecins = JSON.parse(document.getElementById("medecins-data").textContent);
+        const fallbackPhoto = "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=200&q=80";
+        const doctorList = document.getElementById("doctor-list");
+        const doctorCount = document.getElementById("doctor-count");
+        const chips = Array.from(document.querySelectorAll(".chip"));
+
+        // CSRF token (depuis le {% csrf_token %} du template)
+        const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+        const map = L.map("map", { zoomControl: true }).setView([33.5731, -7.5898], 12);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors"
+        }).addTo(map);
+
+        const markerLayer = L.layerGroup().addTo(map);
+
+        function stars(note) {
+            const n = Math.max(1, Math.min(5, Number(note || 3)));
+            return "★".repeat(n) + "☆".repeat(5 - n);
+        }
+
+        // Etat des filtres
+        let currentSpecialite = "Tous";
+        let currentSearch = "";
+        let currentSort = "nom";
+
+        function applyFilters() {
+            let result = medecins.slice();
+            // Filtre specialite
+            if (currentSpecialite !== "Tous") {
+                result = result.filter((m) => m.specialite === currentSpecialite);
+            }
+            // Recherche texte (nom, prenom, specialite)
+            if (currentSearch) {
+                const q = currentSearch.toLowerCase();
+                result = result.filter((m) =>
+                    (m.nom || "").toLowerCase().includes(q) ||
+                    (m.prenom || "").toLowerCase().includes(q) ||
+                    (m.specialite || "").toLowerCase().includes(q)
+                );
+            }
+            // Tri
+            if (currentSort === "note")      result.sort((a, b) => (b.note || 0) - (a.note || 0));
+            else if (currentSort === "prix_asc")  result.sort((a, b) => (a.prix_consultation || 0) - (b.prix_consultation || 0));
+            else if (currentSort === "prix_desc") result.sort((a, b) => (b.prix_consultation || 0) - (a.prix_consultation || 0));
+            else result.sort((a, b) => (a.nom || "").localeCompare(b.nom || ""));
+            return result;
+        }
+
+        function renderDoctors(filterValue) {
+            const filtered = applyFilters();
+            doctorCount.textContent = `${filtered.length} Disponibles`;
+            doctorList.innerHTML = filtered.map((m) => `
+                <article class="doctor-card">
+                    <img src="${m.photo_url || fallbackPhoto}" alt="Dr ${m.nom} ${m.prenom}" onerror="this.src='${fallbackPhoto}'">
+                    <div>
+                        <h3 class="doctor-name">Dr. ${m.nom} ${m.prenom}</h3>
+                        <div class="doctor-speciality">${m.specialite || ""}</div>
+                        <p class="doctor-desc">${(m.description || "Medecin generaliste a Casablanca, disponible pour des consultations de proximite.").slice(0, 130)}</p>
+                        <div class="doctor-meta">${stars(m.note)}<br>◉ ${m.ville || "Casablanca"} <span style="display:inline-block;margin-left:8px;background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-weight:700;">${m.prix_consultation || 300} DH</span></div>
+                    </div>
+                    <button class="rdv-btn" type="button" data-id="${m.id}">RDV</button>
+                </article>
+            `).join("");
+            // Re-cabler les boutons RDV apres le rendu
+            doctorList.querySelectorAll(".rdv-btn").forEach((btn) => {
+                btn.addEventListener("click", () => openRdvModal(Number(btn.dataset.id)));
+            });
+        }
+
+        function renderMarkers(filterValue) {
+            markerLayer.clearLayers();
+            const filtered = applyFilters();
+            const bounds = [];
+
+            filtered.forEach((m) => {
+                if (typeof m.latitude !== "number" || typeof m.longitude !== "number") return;
+                const marker = L.marker([m.latitude, m.longitude]).addTo(markerLayer);
+                marker.bindPopup(`<strong>Dr. ${m.nom} ${m.prenom}</strong><br>${m.specialite}<br>${m.ville || "Casablanca"}<br><button class="rdv-btn" type="button" onclick="window.openRdvModal(${m.id})">Prendre RDV</button>`);
+                bounds.push([m.latitude, m.longitude]);
+            });
+
+            if (bounds.length) {
+                map.fitBounds(bounds, { padding: [34, 34] });
+            } else {
+                map.setView([33.5731, -7.5898], 12);
+            }
+        }
+
+        function activateFilter(filterValue) {
+            currentSpecialite = filterValue;
+            chips.forEach((chip) => chip.classList.toggle("active", chip.dataset.filter === filterValue));
+            renderDoctors(filterValue);
+            renderMarkers(filterValue);
+        }
+
+        chips.forEach((chip) => chip.addEventListener("click", () => activateFilter(chip.dataset.filter)));
+
+        // Cabler la recherche et le tri
+        const searchInput = document.getElementById("search-input");
+        const sortSelect  = document.getElementById("sort-select");
+        searchInput.addEventListener("input", () => {
+            currentSearch = searchInput.value.trim();
+            renderDoctors(currentSpecialite); renderMarkers(currentSpecialite);
+        });
+        sortSelect.addEventListener("change", () => {
+            currentSort = sortSelect.value;
+            renderDoctors(currentSpecialite); renderMarkers(currentSpecialite);
+        });
+
+        activateFilter("Tous");
+
+        // ============ MODALE PRENDRE RDV ============
+        const modalRdv      = document.getElementById("modal-rdv");
+        const modalInfo     = document.getElementById("modal-doctor-info");
+        const inputDate     = document.getElementById("rdv-date");
+        const inputHeure    = document.getElementById("rdv-heure");
+        const feedback      = document.getElementById("modal-feedback");
+        const btnCloseRdv   = document.getElementById("btn-close-rdv");
+        const btnConfirmRdv = document.getElementById("btn-confirm-rdv");
+        let currentMedecinId = null;
+
+        async function openRdvModal(medecinId) {
+            const m = medecins.find((x) => x.id === medecinId);
+            if (!m) return;
+            currentMedecinId = medecinId;
+            modalInfo.textContent = `Dr. ${m.nom} ${m.prenom} — ${m.specialite}`;
+            // Affichage du prix
+            const prixEl = document.getElementById("modal-prix-value");
+            if (prixEl) prixEl.textContent = `${m.prix_consultation || 300} DH`;
+            inputDate.value = "";
+            inputHeure.value = "";
+            feedback.textContent = "";
+            feedback.className = "modal-feedback";
+            // Date min = aujourd'hui
+            const today = new Date().toISOString().split("T")[0];
+            inputDate.min = today;
+            modalRdv.classList.add("open");
+
+            // Charger les jours indisponibles du medecin
+            try {
+                const res = await fetch(`/api/medecins/${medecinId}/jours-indisponibles/`);
+                const data = await res.json();
+                const indispo = data.jours_indisponibles || [];
+                inputDate.dataset.indispo = JSON.stringify(indispo);
+                if (indispo.length) {
+                    feedback.textContent = `Jours indisponibles : ${indispo.join(", ")}`;
+                    feedback.className = "modal-feedback";
+                }
+            } catch (e) {
+                inputDate.dataset.indispo = "[]";
+            }
+        }
+        window.openRdvModal = openRdvModal;
+
+        // Empecher de selectionner un jour indispo cote client
+        inputDate.addEventListener("change", () => {
+            const indispo = JSON.parse(inputDate.dataset.indispo || "[]");
+            if (indispo.includes(inputDate.value)) {
+                feedback.textContent = "Le medecin n'est pas disponible ce jour-la. Choisis un autre.";
+                feedback.className = "modal-feedback error";
+                inputDate.value = "";
+            }
+        });
+
+        btnCloseRdv.addEventListener("click", () => modalRdv.classList.remove("open"));
+        modalRdv.addEventListener("click", (e) => { if (e.target === modalRdv) modalRdv.classList.remove("open"); });
+
+        btnConfirmRdv.addEventListener("click", async () => {
+            if (!inputDate.value || !inputHeure.value) {
+                feedback.textContent = "Choisis une date et une heure.";
+                feedback.className = "modal-feedback error";
+                return;
+            }
+            btnConfirmRdv.disabled = true;
+            feedback.textContent = "Envoi en cours...";
+            feedback.className = "modal-feedback";
+            try {
+                const res = await fetch("{% url 'prendre_rdv' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfToken,
+                    },
+                    body: JSON.stringify({
+                        medecin_id: currentMedecinId,
+                        date: inputDate.value,
+                        heure: inputHeure.value + ":00",
+                        // Pas de montant : le tarif est fixe par le medecin
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    feedback.textContent = "RDV reserve avec succes !";
+                    feedback.className = "modal-feedback ok";
+                    setTimeout(() => window.location.reload(), 900);
+                } else {
+                    feedback.textContent = data.error || "Erreur lors de la reservation.";
+                    feedback.className = "modal-feedback error";
+                }
+            } catch (err) {
+                feedback.textContent = "Erreur reseau. Reessaye.";
+                feedback.className = "modal-feedback error";
+            } finally {
+                btnConfirmRdv.disabled = false;
+            }
+        });
+
+        // ============ MODALE MES RDV ============
+        const modalMesRdv     = document.getElementById("modal-mes-rdv");
+        const btnOpenMesRdv   = document.getElementById("open-mes-rdv");
+        const btnCloseMesRdv  = document.getElementById("btn-close-mes-rdv");
+
+        btnOpenMesRdv.addEventListener("click", () => modalMesRdv.classList.add("open"));
+        btnCloseMesRdv.addEventListener("click", () => modalMesRdv.classList.remove("open"));
+        modalMesRdv.addEventListener("click", (e) => { if (e.target === modalMesRdv) modalMesRdv.classList.remove("open"); });
+
+        // Annuler un RDV (depuis la modale OU depuis la sidebar)
+        async function annulerRdv(rdvId) {
+            if (!confirm("Confirmer l'annulation de ce rendez-vous ?")) return;
+            try {
+                const res = await fetch(`/rdv/${rdvId}/annuler/`, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrfToken },
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    window.location.reload();
+                } else {
+                    alert(data.error || "Erreur lors de l'annulation.");
+                }
+            } catch (err) {
+                alert("Erreur reseau.");
+            }
+        }
+        document.querySelectorAll(".btn-annuler, .btn-annuler-side").forEach((btn) => {
+            btn.addEventListener("click", () => annulerRdv(btn.dataset.rdvId));
+        });
+
+        // ============ AVIS ============
+        const modalAvis = document.getElementById("modal-avis");
+        const avisFb    = document.getElementById("avis-feedback");
+        const starEls   = document.querySelectorAll("#stars-input span");
+        let currentRdvIdAvis = null;
+        let currentNote = 0;
+
+        function setStars(n) {
+            currentNote = n;
+            starEls.forEach((s, i) => s.style.color = (i < n) ? "#f59e0b" : "#d1d5db");
+        }
+        starEls.forEach((s) => s.addEventListener("click", () => setStars(Number(s.dataset.star))));
+
+        document.querySelectorAll(".btn-avis").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                currentRdvIdAvis = btn.dataset.rdvId;
+                document.getElementById("avis-medecin").textContent = btn.dataset.medecin;
+                document.getElementById("avis-commentaire").value = "";
+                avisFb.textContent = "";
+                avisFb.className = "modal-feedback";
+                setStars(0);
+                modalAvis.classList.add("open");
+            });
+        });
+
+        document.getElementById("btn-close-avis").addEventListener("click", () => modalAvis.classList.remove("open"));
+        modalAvis.addEventListener("click", (e) => { if (e.target === modalAvis) modalAvis.classList.remove("open"); });
+
+        document.getElementById("btn-send-avis").addEventListener("click", async () => {
+            if (currentNote < 1) {
+                avisFb.textContent = "Choisis une note de 1 a 5 etoiles."; avisFb.className = "modal-feedback error";
+                return;
+            }
+            const commentaire = document.getElementById("avis-commentaire").value.trim();
+            try {
+                const res = await fetch(`/rdv/${currentRdvIdAvis}/avis/`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+                    body: JSON.stringify({ note: currentNote, commentaire }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    avisFb.textContent = "Merci pour votre avis !"; avisFb.className = "modal-feedback ok";
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    avisFb.textContent = data.error || "Erreur"; avisFb.className = "modal-feedback error";
+                }
+            } catch (e) {
+                avisFb.textContent = "Erreur reseau"; avisFb.className = "modal-feedback error";
+            }
+        });
+    </script>
+</body>
+</html>

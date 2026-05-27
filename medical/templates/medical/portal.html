@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CasaMed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root, [data-theme="light"] {
+            --bg: #f4f6f8; --surface: #fff; --surface-2: #f8fafc;
+            --border: #e5e8eb; --text: #0f172a; --text-muted: #6b7280;
+            --blue: #2563eb; --blue-hover: #1d4ed8; --blue-soft: #dbeafe; --blue-text: #1e40af;
+            --shadow: 0 1px 3px rgba(15,23,42,0.04), 0 8px 28px rgba(15,23,42,0.10);
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --surface: #1e293b; --surface-2: #273449;
+            --border: #334155; --text: #f1f5f9; --text-muted: #94a3b8;
+            --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: rgba(59,130,246,0.18); --blue-text: #93c5fd;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 10px 32px rgba(0,0,0,0.45);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; font-family: "Inter", system-ui, sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: grid; place-items: center;
+            transition: background 0.3s, color 0.3s;
+            background-image: radial-gradient(circle at 20% 10%, var(--blue-soft), transparent 35%);
+        }
+        .theme-toggle {
+            position: fixed; top: 18px; right: 18px;
+            background: var(--surface); border: 1px solid var(--border); color: var(--text);
+            width: 42px; height: 42px; border-radius: 12px; cursor: pointer; font-size: 18px;
+            display: grid; place-items: center;
+        }
+        .card {
+            width: min(560px, calc(100vw - 28px));
+            background: var(--surface);
+            border-radius: 24px; padding: 44px 36px;
+            text-align: center; box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .logo {
+            width: 64px; height: 64px; border-radius: 18px;
+            background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat;
+            margin: 0 auto 20px; display: block;
+            font-size: 0; color: transparent; overflow: hidden;
+        }
+        h1 {
+            margin: 0; font-size: clamp(32px, 4.5vw, 44px); letter-spacing: -0.04em; font-weight: 800;
+        }
+        .subtitle {
+            margin: 12px 0 32px; color: var(--text-muted); font-size: 16px;
+        }
+        .actions {
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .btn {
+            min-width: 200px; height: 56px; border-radius: 14px;
+            border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            text-decoration: none; font-weight: 600; font-size: 15px;
+            transition: all 0.2s;
+        }
+        .btn:hover { border-color: var(--blue); color: var(--blue); transform: translateY(-2px); }
+        .btn.primary {
+            background: var(--blue); border-color: var(--blue); color: #fff;
+        }
+        .btn.primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); color: #fff; }
+        .btn-icon { font-size: 18px; }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="theme-toggle">🌙</button>
+    <div class="card">
+        <div class="logo">C</div>
+        <h1>CasaMed</h1>
+        <p class="subtitle">Plateforme de rendez-vous medicaux a Casablanca</p>
+        <div class="actions">
+            <a class="btn primary" href="{% url 'client_login' %}"><span class="btn-icon">👤</span> Espace Patient</a>
+            <a class="btn" href="{% url 'doctor_login' %}"><span class="btn-icon">🩺</span> Espace Medecin</a>
+            <a class="btn" href="{% url 'admin_login' %}"><span class="btn-icon">⚙</span> Administration</a>
+        </div>
+    </div>
+    <script>
+        const html = document.documentElement;
+        const tg = document.getElementById("theme-toggle");
+        const saved = localStorage.getItem("casamed-theme") || "light";
+        html.setAttribute("data-theme", saved);
+        tg.textContent = saved === "dark" ? "☀" : "🌙";
+        tg.addEventListener("click", () => {
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("casamed-theme", next);
+            tg.textContent = next === "dark" ? "☀" : "🌙";
+        });
+    </script>
+</body>
+</html>

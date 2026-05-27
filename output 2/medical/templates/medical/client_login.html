@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CasaMed — Connexion Patient</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; height: 100vh; display: flex; }
+
+        .login-visual {
+            flex: 1; background: linear-gradient(135deg, #0ea5e9 0%, #312e81 100%);
+            display: flex; align-items: center; justify-content: center;
+            color: white; padding: 60px;
+        }
+        .login-visual h1 { font-size: 3rem; font-weight: 700; margin-bottom: 15px; }
+        .login-visual p  { font-size: 1.1rem; opacity: 0.85; line-height: 1.7; }
+
+        .login-container {
+            width: 440px; min-height: 100vh;
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 50px 45px; background: white;
+        }
+        .login-header { text-align: center; margin-bottom: 35px; }
+        .login-header i { color: #0ea5e9; margin-bottom: 15px; display: block; }
+        .login-header h3 { font-size: 1.6rem; font-weight: 700; color: #0f172a; }
+        .login-header p  { color: #64748b; margin-top: 5px; }
+
+        .input-group-custom { position: relative; margin-bottom: 18px; }
+        .input-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+        .input-group-custom input {
+            width: 100%; padding: 14px 16px 14px 44px;
+            border: 2px solid #e2e8f0; border-radius: 12px;
+            font-size: 0.95rem; font-family: inherit;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .input-group-custom input:focus { border-color: #0ea5e9; }
+
+        .btn-submit {
+            width: 100%; padding: 14px; background: #0ea5e9; color: white;
+            border: none; border-radius: 12px; font-size: 1rem; font-weight: 600;
+            cursor: pointer; transition: background 0.2s;
+            font-family: inherit;
+        }
+        .btn-submit:hover { background: #0284c7; }
+
+        .switch-link { text-align: center; margin-top: 20px; color: #64748b; font-size: 0.9rem; }
+        .switch-link span { color: #0ea5e9; cursor: pointer; font-weight: 600; }
+        .switch-link span:hover { text-decoration: underline; }
+
+        .alert-error {
+            background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
+            border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; font-size: 0.9rem;
+        }
+        .back-link { text-align: center; margin-top: 25px; }
+        .back-link a { color: #94a3b8; text-decoration: none; font-size: 0.85rem; }
+        .back-link a:hover { color: #0ea5e9; }
+
+        @media (max-width: 768px) {
+            .login-visual { display: none; }
+            .login-container { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-visual">
+        <div>
+            <h1>CasaMed</h1>
+            <p>La plateforme de référence pour<br>vos rendez-vous médicaux à Casablanca.</p>
+        </div>
+    </div>
+
+    <div class="login-container">
+        <div class="login-header">
+            <i class="fas fa-heartbeat fa-3x"></i>
+            <h3 id="form-title">Bienvenue</h3>
+            <p id="form-subtitle">Connectez-vous pour gérer votre santé</p>
+        </div>
+
+        {% if messages %}
+            {% for msg in messages %}
+                <div class="alert-error"><i class="fas fa-exclamation-circle me-2"></i>{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- FORMULAIRE LOGIN -->
+        <form id="login-form" method="POST" style="{% if active_tab == 'register' %}display:none{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="login">
+            <div class="input-group-custom">
+                <i class="fas fa-envelope input-icon"></i>
+                <input type="email" name="email" placeholder="Adresse Email" required>
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-lock input-icon"></i>
+                <input type="password" name="password" placeholder="Mot de passe" required>
+            </div>
+            <button type="submit" class="btn-submit">Se connecter <i class="fas fa-arrow-right ms-2"></i></button>
+            <div class="switch-link">
+                Nouveau sur CasaMed ?
+                <span onclick="toggleForm()">Créer un compte</span>
+            </div>
+        </form>
+
+        <!-- FORMULAIRE REGISTER -->
+        <form id="register-form" method="POST" style="{% if active_tab == 'login' %}display:none{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="register">
+            <div class="input-group-custom">
+                <i class="fas fa-user input-icon"></i>
+                <input type="text" name="nom" placeholder="Nom" required>
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-user input-icon"></i>
+                <input type="text" name="prenom" placeholder="Prénom" required>
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-envelope input-icon"></i>
+                <input type="email" name="email" placeholder="Email" required>
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-phone input-icon"></i>
+                <input type="text" name="tel" placeholder="Téléphone" required>
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-city input-icon"></i>
+                <input type="text" name="ville" placeholder="Ville" value="Casablanca">
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-lock input-icon"></i>
+                <input type="password" name="password" placeholder="Mot de passe" required>
+            </div>
+            <div class="input-group-custom">
+                <i class="fas fa-lock input-icon"></i>
+                <input type="password" name="password2" placeholder="Confirmer mot de passe" required>
+            </div>
+            <button type="submit" class="btn-submit">Créer mon compte</button>
+            <div class="switch-link">
+                Déjà membre ? <span onclick="toggleForm()">Se connecter</span>
+            </div>
+        </form>
+
+        <div class="back-link">
+            <a href="{% url 'portal' %}"><i class="fas fa-arrow-left me-1"></i>Retour au portail</a>
+        </div>
+    </div>
+
+    <script>
+        function toggleForm() {
+            const loginF = document.getElementById('login-form');
+            const regF   = document.getElementById('register-form');
+            const title  = document.getElementById('form-title');
+            const sub    = document.getElementById('form-subtitle');
+            if (loginF.style.display === 'none') {
+                loginF.style.display = 'block';
+                regF.style.display   = 'none';
+                title.textContent    = 'Bienvenue';
+                sub.textContent      = 'Connectez-vous pour gérer votre santé';
+            } else {
+                loginF.style.display = 'none';
+                regF.style.display   = 'block';
+                title.textContent    = 'Créer un compte';
+                sub.textContent      = 'Rejoignez CasaMed gratuitement';
+            }
+        }
+    </script>
+</body>
+</html>

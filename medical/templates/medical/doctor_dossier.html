@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dossier medical | {{ rdv.patient.nom_complet }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root, [data-theme="light"] {
+            --bg: #f4f6f8; --surface: #fff; --surface-2: #f8fafc;
+            --border: #e5e8eb; --text: #0f172a; --text-muted: #6b7280;
+            --blue: #2563eb; --blue-hover: #1d4ed8; --blue-soft: #dbeafe; --blue-text: #1e40af;
+            --green: #16a34a; --green-soft: #dcfce7;
+            --red: #dc2626; --red-soft: #fee2e2;
+            --shadow: 0 1px 3px rgba(15,23,42,0.04), 0 4px 14px rgba(15,23,42,0.06);
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --surface: #1e293b; --surface-2: #273449;
+            --border: #334155; --text: #f1f5f9; --text-muted: #94a3b8;
+            --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: rgba(59,130,246,0.18); --blue-text: #93c5fd;
+            --green: #4ade80; --green-soft: rgba(74,222,128,0.15);
+            --red: #f87171; --red-soft: rgba(248,113,113,0.15);
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.35);
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: "Inter", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+        .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+        .brand-logo { width: 36px; height: 36px; border-radius: 10px; background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat; display: block; color: transparent; font-size: 0; overflow: hidden; }
+        .brand-sub { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; }
+        nav { display: flex; gap: 8px; }
+        nav a { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--text-muted); text-decoration: none; }
+        nav a:hover { background: var(--surface-2); color: var(--text); }
+        nav a.active { background: var(--blue-soft); color: var(--blue-text); }
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .theme-toggle, .logout-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; text-decoration: none; cursor: pointer; }
+        .theme-toggle { width: 40px; padding: 0; height: 40px; display: grid; place-items: center; }
+        .logout-btn { background: var(--red-soft); color: var(--red); border-color: transparent; }
+
+        .content { max-width: 900px; margin: 0 auto; padding: 28px; }
+        .back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 600; margin-bottom: 18px; }
+        .back:hover { color: var(--blue); }
+
+        .patient-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+            padding: 22px; display: flex; align-items: center; gap: 18px; margin-bottom: 22px;
+        }
+        .patient-avatar { width: 60px; height: 60px; border-radius: 14px; background: linear-gradient(135deg, var(--blue), var(--blue-hover)); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 800; }
+        .patient-card h1 { margin: 0; font-size: 22px; }
+        .patient-card .info { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+        .meta-grid { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13px; }
+        .meta-grid .label { color: var(--text-muted); }
+        .meta-grid .value { color: var(--text); font-weight: 600; }
+        .statut-badge { padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .statut-badge.en_attente { background: #fff5d4; color: #8a6d05; }
+        .statut-badge.confirme   { background: var(--green-soft); color: var(--green); }
+        .statut-badge.annule     { background: var(--red-soft); color: var(--red); }
+        .statut-badge.termine    { background: var(--blue-soft); color: var(--blue-text); }
+
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 18px; }
+        .panel h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .icon-circle {
+            width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--blue-soft); color: var(--blue-text); font-size: 14px;
+        }
+        label { font-size: 13px; color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 6px; }
+        textarea {
+            width: 100%; min-height: 110px; padding: 12px;
+            border: 1px solid var(--border); border-radius: 10px;
+            background: var(--surface); color: var(--text);
+            font: inherit; font-size: 14px; line-height: 1.5;
+            resize: vertical; margin-bottom: 14px;
+        }
+        textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+        .btn-primary { background: var(--blue); color: #fff; border: 0; padding: 12px 22px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .btn-primary:hover { background: var(--blue-hover); }
+        .btn-print { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 12px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; margin-left: 8px; }
+        .messages { margin-bottom: 14px; }
+        .msg { padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 8px; background: var(--green-soft); color: var(--green); }
+
+        @media print {
+            .topbar, .back, button, .theme-toggle { display: none !important; }
+            body { background: #fff; }
+            .panel, .patient-card { border: 1px solid #ccc; box-shadow: none; }
+            textarea { border: 1px solid #ccc; min-height: auto; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-logo" aria-hidden="true"></div>
+            <div>CasaMed<span class="brand-sub">Espace medecin</span></div>
+        </div>
+        <nav>
+            <a href="{% url 'doctor_dashboard' %}">Dashboard</a>
+            <a href="{% url 'doctor_calendar' %}">Calendrier</a>
+            <a href="{% url 'doctor_profile' %}">Mon profil</a>
+        </nav>
+        <div class="topbar-right">
+            <button class="theme-toggle" id="theme-toggle">🌙</button>
+            <a class="logout-btn" href="{% url 'doctor_logout' %}">Deconnexion</a>
+        </div>
+    </header>
+
+    <main class="content">
+        <a href="{% url 'doctor_dashboard' %}" class="back">← Retour au dashboard</a>
+
+        <div class="patient-card">
+            <div class="patient-avatar">{{ rdv.patient.prenom|first }}{{ rdv.patient.nom|first }}</div>
+            <div>
+                <h1>{{ rdv.patient.prenom }} {{ rdv.patient.nom }}</h1>
+                <div class="info">{{ rdv.patient.email }} {% if rdv.patient.tel %}· {{ rdv.patient.tel }}{% endif %} {% if rdv.patient.age %}· {{ rdv.patient.age }} ans{% endif %}</div>
+            </div>
+            <div class="meta-grid">
+                <div class="label">Date RDV</div><div class="value">{{ rdv.date|date:"d/m/Y" }}</div>
+                <div class="label">Heure</div><div class="value">{{ rdv.heure|time:"H:i" }}</div>
+                <div class="label">Statut</div><div class="value"><span class="statut-badge {{ rdv.statut }}">{{ rdv.get_statut_display }}</span></div>
+                <div class="label">Tarif</div><div class="value">{{ rdv.montant }} DH</div>
+            </div>
+        </div>
+
+        {% if messages %}
+            <div class="messages">{% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}</div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="panel">
+                <h2><span class="icon-circle">🩺</span> Diagnostic</h2>
+                <label>Diagnostic etabli</label>
+                <textarea name="diagnostic" placeholder="Ex : Bronchite aigue, hypertension stade 1...">{{ rdv.diagnostic }}</textarea>
+            </div>
+
+            <div class="panel">
+                <h2><span class="icon-circle">💊</span> Ordonnance</h2>
+                <label>Prescriptions et traitement</label>
+                <textarea name="ordonnance" rows="6" placeholder="Ex :&#10;- Paracetamol 1g, 3x/jour pendant 5 jours&#10;- Repos pendant 48h&#10;- Hydration importante">{{ rdv.ordonnance }}</textarea>
+            </div>
+
+            <div class="panel">
+                <h2><span class="icon-circle">📝</span> Notes medicales</h2>
+                <label>Observations, recommandations, suivi a prevoir</label>
+                <textarea name="notes_medecin" placeholder="Notes personnelles ou conseils...">{{ rdv.notes_medecin }}</textarea>
+            </div>
+
+            <div style="display: flex; align-items: center;">
+                <button type="submit" class="btn-primary">💾 Enregistrer le dossier</button>
+                <button type="button" class="btn-print" onclick="window.print()">🖨️ Imprimer</button>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        const html = document.documentElement;
+        const tg = document.getElementById("theme-toggle");
+        const saved = localStorage.getItem("casamed-theme") || "light";
+        html.setAttribute("data-theme", saved);
+        tg.textContent = saved === "dark" ? "☀" : "🌙";
+        tg.addEventListener("click", () => {
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("casamed-theme", next);
+            tg.textContent = next === "dark" ? "☀" : "🌙";
+        });
+    </script>
+</body>
+</html>

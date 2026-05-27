@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration | CasaMed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root, [data-theme="light"] {
+            --bg: #f4f6f8; --surface: #fff; --surface-2: #f8fafc;
+            --border: #e5e8eb; --border-soft: #eef0f3;
+            --text: #0f172a; --text-muted: #6b7280;
+            --blue: #2563eb; --blue-hover: #1d4ed8; --blue-soft: #dbeafe; --blue-text: #1e40af;
+            --green: #16a34a; --green-soft: #dcfce7;
+            --orange: #ea580c; --orange-soft: #ffedd5;
+            --red: #dc2626; --red-soft: #fee2e2;
+            --purple: #7c3aed; --purple-soft: #ede9fe;
+            --shadow: 0 1px 3px rgba(15,23,42,0.04), 0 4px 14px rgba(15,23,42,0.06);
+            --sidebar-bg: #1e293b;
+            --sidebar-text: #cbd5e1;
+            --sidebar-active: #334155;
+            --sidebar-active-text: #fff;
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --surface: #1e293b; --surface-2: #273449;
+            --border: #334155; --border-soft: #2d3a52;
+            --text: #f1f5f9; --text-muted: #94a3b8;
+            --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: rgba(59,130,246,0.18); --blue-text: #93c5fd;
+            --green: #4ade80; --green-soft: rgba(74,222,128,0.15);
+            --orange: #fb923c; --orange-soft: rgba(251,146,60,0.15);
+            --red: #f87171; --red-soft: rgba(248,113,113,0.15);
+            --purple: #a78bfa; --purple-soft: rgba(167,139,250,0.18);
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 14px rgba(0,0,0,0.35);
+            --sidebar-bg: #0b1220;
+            --sidebar-text: #94a3b8;
+            --sidebar-active: #1e293b;
+            --sidebar-active-text: #fff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; font-family: "Inter", system-ui, sans-serif;
+            background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s;
+        }
+        .layout {
+            min-height: 100vh; display: grid; grid-template-columns: 240px 1fr;
+        }
+        /* SIDEBAR */
+        .sidebar {
+            background: var(--sidebar-bg); color: var(--sidebar-text);
+            padding: 22px 14px; display: flex; flex-direction: column;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 10px;
+            padding: 0 8px 22px; margin-bottom: 18px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .brand-logo {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat;
+            display: block; color: transparent; font-size: 0; overflow: hidden;
+        }
+        .brand-text {
+            font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -0.02em;
+        }
+        .brand-sub {
+            display: block; font-size: 11px; color: var(--sidebar-text); font-weight: 500;
+        }
+        .nav { display: flex; flex-direction: column; gap: 4px; }
+        .nav a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 14px; border-radius: 10px;
+            color: var(--sidebar-text); text-decoration: none; font-size: 14px; font-weight: 500;
+            transition: all 0.2s;
+        }
+        .nav a:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav a.active {
+            background: var(--blue); color: #fff;
+        }
+        .sidebar-footer {
+            margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .theme-toggle-side, .logout-side {
+            background: rgba(255,255,255,0.05); border: 0;
+            color: var(--sidebar-text); padding: 10px 14px; border-radius: 10px;
+            font-family: inherit; font-size: 13px; font-weight: 500;
+            cursor: pointer; text-decoration: none; text-align: left;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .theme-toggle-side:hover, .logout-side:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+        /* MAIN */
+        .content {
+            padding: 28px;
+        }
+        .page-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 26px;
+        }
+        .page-header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+        .page-header p { margin: 6px 0 0; color: var(--text-muted); font-size: 14px; }
+        .admin-pill {
+            background: var(--blue-soft); color: var(--blue-text);
+            padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+        }
+
+        /* STATS */
+        .stats {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-bottom: 26px;
+        }
+        .stat {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 20px; transition: all 0.2s;
+        }
+        .stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+        .stat-icon {
+            width: 40px; height: 40px; border-radius: 12px;
+            display: grid; place-items: center; margin-bottom: 14px; font-size: 18px;
+        }
+        .stat-icon.blue   { background: var(--blue-soft);   color: var(--blue-text); }
+        .stat-icon.green  { background: var(--green-soft);  color: var(--green); }
+        .stat-icon.orange { background: var(--orange-soft); color: var(--orange); }
+        .stat-icon.purple { background: var(--purple-soft); color: var(--purple); }
+        .stat-value { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+        .stat-label { color: var(--text-muted); font-size: 13px; margin-top: 6px; font-weight: 500; }
+
+        /* PANEL */
+        .panel {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 22px;
+        }
+        .panel-head {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+        }
+        .panel-title { font-size: 18px; font-weight: 700; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border);
+            font-size: 11px; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        td {
+            padding: 14px 12px; border-bottom: 1px solid var(--border-soft);
+            font-size: 14px; vertical-align: middle;
+        }
+        tr:hover { background: var(--surface-2); }
+        .tag {
+            display: inline-flex; padding: 4px 10px; border-radius: 999px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+        }
+        .tag.en_attente { background: var(--orange-soft); color: var(--orange); }
+        .tag.confirme   { background: var(--green-soft);  color: var(--green); }
+        .tag.annule     { background: var(--red-soft);    color: var(--red); }
+        .tag.termine    { background: var(--blue-soft);   color: var(--blue-text); }
+        .action-select {
+            min-width: 130px; height: 36px; padding: 0 10px;
+            border: 1px solid var(--border); background: var(--surface); color: var(--text);
+            border-radius: 8px; font: inherit; font-size: 12px; cursor: pointer;
+        }
+        .action-select:focus { outline: none; border-color: var(--blue); }
+
+        @media (max-width: 980px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar {
+                flex-direction: row; flex-wrap: wrap; padding: 14px;
+            }
+            .brand { border: 0; padding: 0; margin: 0 12px 0 0; }
+            .nav { flex-direction: row; flex: 1; flex-wrap: wrap; }
+            .sidebar-footer { flex-direction: row; padding: 0; border: 0; margin: 0; }
+            .panel { overflow-x: auto; }
+            table { min-width: 800px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true"></div>
+                <div>
+                    <div class="brand-text">CasaMed</div>
+                    <span class="brand-sub">Administration</span>
+                </div>
+            </div>
+            <nav class="nav">
+                <a class="active" href="{% url 'admin_dashboard' %}">📊 Dashboard</a>
+                <a href="{% url 'admin_analytics' %}">📈 Analyses</a>
+                <a href="{% url 'admin_rdvs' %}">📅 Rendez-vous</a>
+                <a href="{% url 'admin_medecins' %}">👨‍⚕️ Medecins</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="theme-toggle-side" id="theme-toggle">🌙 Theme</button>
+                <a class="logout-side" href="{% url 'admin_logout' %}">⏻ Deconnexion</a>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="content">
+            <div class="page-header">
+                <div>
+                    <h1>Tableau de bord</h1>
+                    <p>Vue globale de la plateforme CasaMed</p>
+                </div>
+                <div class="admin-pill">Administrateur</div>
+            </div>
+
+            <!-- STATS -->
+            <section class="stats">
+                <article class="stat">
+                    <div class="stat-icon blue">👨‍⚕️</div>
+                    <div class="stat-value">{{ stats.total_medecins }}</div>
+                    <div class="stat-label">Medecins actifs</div>
+                </article>
+                <article class="stat">
+                    <div class="stat-icon green">👥</div>
+                    <div class="stat-value">{{ stats.total_patients }}</div>
+                    <div class="stat-label">Patients</div>
+                </article>
+                <article class="stat">
+                    <div class="stat-icon orange">📋</div>
+                    <div class="stat-value">{{ stats.total_rdv }}</div>
+                    <div class="stat-label">Rendez-vous total</div>
+                </article>
+                <article class="stat">
+                    <div class="stat-icon orange">⏳</div>
+                    <div class="stat-value">{{ stats.rdv_en_attente }}</div>
+                    <div class="stat-label">RDV en attente</div>
+                </article>
+                <article class="stat">
+                    <div class="stat-icon green">✓</div>
+                    <div class="stat-value">{{ stats.rdv_confirmes }}</div>
+                    <div class="stat-label">RDV confirmes</div>
+                </article>
+                <article class="stat">
+                    <div class="stat-icon purple">🏁</div>
+                    <div class="stat-value">{{ stats.rdv_termines }}</div>
+                    <div class="stat-label">RDV termines</div>
+                </article>
+                <article class="stat">
+                    <div class="stat-icon blue">💰</div>
+                    <div class="stat-value">{{ stats.recettes_totales }}<span style="font-size:14px;color:var(--text-muted);"> DH</span></div>
+                    <div class="stat-label">Recettes totales</div>
+                </article>
+            </section>
+
+            <!-- DERNIERS RDV -->
+            <section class="panel">
+                <div class="panel-head">
+                    <div class="panel-title">Derniers rendez-vous</div>
+                </div>
+                <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Medecin</th>
+                            <th>Specialite</th>
+                            <th>Date</th>
+                            <th>Heure</th>
+                            <th>Statut</th>
+                            <th>Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rdv in derniers_rdv %}
+                            <tr>
+                                <td><strong>{{ rdv.patient.nom_complet }}</strong></td>
+                                <td>Dr. {{ rdv.medecin.nom }} {{ rdv.medecin.prenom }}</td>
+                                <td>{{ rdv.medecin.specialite }}</td>
+                                <td>{{ rdv.date|date:"d/m/Y" }}</td>
+                                <td>{{ rdv.heure|time:"H:i" }}</td>
+                                <td><span class="tag {{ rdv.statut }}">{{ rdv.get_statut_display }}</span></td>
+                                <td><strong>{{ rdv.montant }} DH</strong></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Aucun rendez-vous pour le moment.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const html = document.documentElement;
+        const tg = document.getElementById("theme-toggle");
+        const saved = localStorage.getItem("casamed-theme") || "light";
+        html.setAttribute("data-theme", saved);
+        tg.textContent = saved === "dark" ? "☀ Theme" : "🌙 Theme";
+        tg.addEventListener("click", () => {
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("casamed-theme", next);
+            tg.textContent = next === "dark" ? "☀ Theme" : "🌙 Theme";
+        });
+    </script>
+</body>
+</html>

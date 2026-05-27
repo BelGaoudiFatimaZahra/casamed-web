@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin — CasaMed</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: #f1f5f9; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 240px; min-height: 100vh; background: linear-gradient(180deg, #1e1b4b, #312e81);
+            color: white; position: fixed; top: 0; left: 0; padding: 30px 0;
+        }
+        .sidebar-brand { padding: 0 25px 30px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-brand h2 { font-weight: 700; font-size: 1.3rem; color: #a5b4fc; }
+        .sidebar-brand p  { font-size: 0.8rem; color: rgba(255,255,255,0.5); margin: 3px 0 0; }
+        .sidebar-menu { padding: 20px 0; }
+        .menu-item {
+            padding: 13px 25px; display: flex; align-items: center; gap: 12px;
+            font-size: 0.95rem; cursor: pointer; color: rgba(255,255,255,0.7);
+            transition: all 0.15s; border-left: 3px solid transparent;
+        }
+        .menu-item:hover, .menu-item.active {
+            background: rgba(255,255,255,0.1); color: white; border-left-color: #a5b4fc;
+        }
+        .sidebar-footer { padding: 20px 25px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: auto; }
+        .sidebar-footer a { color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.85rem; }
+
+        /* MAIN */
+        .main-content { margin-left: 240px; padding: 30px; }
+
+        /* TOPBAR */
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px;
+        }
+        .topbar h1 { font-size: 1.6rem; font-weight: 700; color: #1e293b; }
+        .admin-badge {
+            background: #1e1b4b; color: white; padding: 8px 18px;
+            border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+        }
+
+        /* STAT CARDS */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card {
+            background: white; border-radius: 16px; padding: 22px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .stat-card .icon {
+            width: 46px; height: 46px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; margin-bottom: 14px;
+        }
+        .stat-card .value { font-size: 1.9rem; font-weight: 700; color: #0f172a; line-height: 1; }
+        .stat-card .label { font-size: 0.85rem; color: #64748b; margin-top: 5px; }
+
+        /* TABLE */
+        .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        .card-title { font-size: 1.05rem; font-weight: 700; color: #0f172a; margin-bottom: 18px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { font-size: 0.78rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 14px; text-align: left; border-bottom: 2px solid #f1f5f9; }
+        td { padding: 13px 14px; font-size: 0.9rem; color: #374151; border-bottom: 1px solid #f8fafc; }
+        tr:hover td { background: #f8fafc; }
+
+        .badge-statut {
+            padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+        }
+        .badge-statut.en_attente { background: #fef3c7; color: #d97706; }
+        .badge-statut.confirme   { background: #d1fae5; color: #059669; }
+        .badge-statut.annule     { background: #fee2e2; color: #dc2626; }
+        .badge-statut.termine    { background: #e0f2fe; color: #0284c7; }
+
+        .btn-statut {
+            padding: 5px 10px; font-size: 0.78rem; border: 1.5px solid #e2e8f0;
+            border-radius: 6px; background: white; cursor: pointer; font-family: inherit;
+        }
+        .btn-statut:hover { background: #f1f5f9; }
+
+        /* SECTION TOGGLE */
+        .section { display: none; }
+        .section.active { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <h2><i class="fas fa-heartbeat me-2"></i>CasaMed</h2>
+        <p>Panneau Administration</p>
+    </div>
+    <div class="sidebar-menu">
+        <div class="menu-item active" onclick="showSection('dashboard', this)">
+            <i class="fas fa-chart-line"></i> Dashboard
+        </div>
+        <div class="menu-item" onclick="showSection('rdvs', this)">
+            <i class="fas fa-calendar-check"></i> Rendez-vous
+        </div>
+        <div class="menu-item" onclick="showSection('medecins', this)">
+            <i class="fas fa-user-md"></i> Médecins
+        </div>
+    </div>
+    <div class="sidebar-footer" style="position:absolute; bottom:0; width:100%;">
+        <a href="{% url 'admin_logout' %}"><i class="fas fa-sign-out-alt me-2"></i>Déconnexion</a>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-content">
+    <div class="topbar">
+        <h1 id="page-title">Dashboard</h1>
+        <span class="admin-badge"><i class="fas fa-shield-alt me-2"></i>{{ request.user.get_full_name|default:request.user.username }}</span>
+    </div>
+
+    <!-- ─── SECTION DASHBOARD ─── -->
+    <div class="section active" id="section-dashboard">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="icon" style="background:#eff6ff; color:#3b82f6;"><i class="fas fa-user-md"></i></div>
+                <div class="value">{{ stats.total_medecins }}</div>
+                <div class="label">Médecins actifs</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon" style="background:#f0fdf4; color:#22c55e;"><i class="fas fa-users"></i></div>
+                <div class="value">{{ stats.total_patients }}</div>
+                <div class="label">Patients</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon" style="background:#fef3c7; color:#f59e0b;"><i class="fas fa-calendar-alt"></i></div>
+                <div class="value">{{ stats.rdv_en_attente }}</div>
+                <div class="label">RDV en attente</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon" style="background:#fdf4ff; color:#a855f7;"><i class="fas fa-coins"></i></div>
+                <div class="value">{{ stats.recettes_totales }} <small style="font-size:1rem;">MAD</small></div>
+                <div class="label">Recettes totales</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="fas fa-clock me-2 text-warning"></i>Derniers rendez-vous</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Patient</th><th>Médecin</th><th>Spécialité</th>
+                        <th>Date</th><th>Heure</th><th>Statut</th><th>Montant</th><th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rdv in derniers_rdv %}
+                    <tr id="rdv-row-{{ rdv.id }}">
+                        <td><strong>{{ rdv.patient.nom_complet }}</strong></td>
+                        <td>{{ rdv.medecin.nom_complet }}</td>
+                        <td>{{ rdv.medecin.specialite }}</td>
+                        <td>{{ rdv.date }}</td>
+                        <td>{{ rdv.heure|time:"H:i" }}</td>
+                        <td><span class="badge-statut {{ rdv.statut }}" id="badge-{{ rdv.id }}">{{ rdv.get_statut_display }}</span></td>
+                        <td>{{ rdv.montant }} MAD</td>
+                        <td>
+                            <select onchange="changerStatut({{ rdv.id }}, this.value)"
+                                style="padding:5px 8px; border-radius:6px; border:1.5px solid #e2e8f0; font-size:0.8rem; font-family:inherit;">
+                                <option value="">Changer…</option>
+                                <option value="confirme">Confirmer</option>
+                                <option value="termine">Terminer</option>
+                                <option value="annule">Annuler</option>
+                            </select>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:30px;">Aucun rendez-vous</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ─── SECTION MÉDECINS ─── -->
+    <div class="section" id="section-medecins">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-user-md me-2 text-primary"></i>Gestion des médecins</div>
+            <table>
+                <thead>
+                    <tr><th>Nom</th><th>Prénom</th><th>Spécialité</th><th>Note</th><th>Ville</th></tr>
+                </thead>
+                <tbody>
+                    {% for m in medecins %}
+                    <tr>
+                        <td><strong>{{ m.nom }}</strong></td>
+                        <td>{{ m.prenom }}</td>
+                        <td>{{ m.specialite }}</td>
+                        <td style="color:#f59e0b;">{{ m.note }}★</td>
+                        <td>{{ m.ville }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ─── SECTION RDV ─── -->
+    <div class="section" id="section-rdvs">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-calendar-check me-2 text-success"></i>Tous les rendez-vous</div>
+            <div id="rdv-table-container">Chargement…</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const CSRF = '{{ csrf_token }}';
+
+function showSection(name, el) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    el.classList.add('active');
+    const titles = { dashboard: 'Dashboard', rdvs: 'Rendez-vous', medecins: 'Médecins' };
+    document.getElementById('page-title').textContent = titles[name];
+    if (name === 'rdvs') chargerTousRdvs();
+}
+
+async function changerStatut(rdvId, statut) {
+    if (!statut) return;
+    const resp = await fetch(`/api/rdvs/${rdvId}/statut/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ statut })
+    });
+    if (resp.ok) {
+        const badge = document.getElementById('badge-' + rdvId);
+        const labels = { confirme: 'Confirmé', termine: 'Terminé', annule: 'Annulé', en_attente: 'En attente' };
+        badge.textContent  = labels[statut] || statut;
+        badge.className    = 'badge-statut ' + statut;
+    }
+}
+
+async function chargerTousRdvs() {
+    const resp = await fetch('/api/rdvs/');
+    const data = await resp.json();
+    const container = document.getElementById('rdv-table-container');
+    if (!data.length) { container.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:30px;">Aucun rendez-vous</p>'; return; }
+    const labels = { confirme: 'Confirmé', termine: 'Terminé', annule: 'Annulé', en_attente: 'En attente' };
+    container.innerHTML = `
+        <table>
+            <thead><tr><th>Patient</th><th>Médecin</th><th>Spécialité</th><th>Date</th><th>Heure</th><th>Statut</th><th>Montant</th></tr></thead>
+            <tbody>
+                ${data.map(r => `
+                <tr>
+                    <td><strong>${r.patient}</strong></td>
+                    <td>${r.medecin}</td>
+                    <td>${r.specialite}</td>
+                    <td>${r.date}</td>
+                    <td>${r.heure}</td>
+                    <td><span class="badge-statut ${r.statut}">${labels[r.statut] || r.statut}</span></td>
+                    <td>${r.montant} MAD</td>
+                </tr>`).join('')}
+            </tbody>
+        </table>`;
+}
+</script>
+</body>
+</html>

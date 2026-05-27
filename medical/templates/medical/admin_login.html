@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration | CasaMed</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root, [data-theme="light"] {
+            --bg: #f4f6f8; --surface: #fff; --surface-2: #f8fafc;
+            --border: #e5e8eb; --text: #0f172a; --text-muted: #6b7280;
+            --blue: #2563eb; --blue-hover: #1d4ed8; --blue-soft: #dbeafe;
+            --red: #dc2626; --red-soft: #fee2e2;
+            --shadow: 0 1px 3px rgba(15,23,42,0.04), 0 8px 28px rgba(15,23,42,0.10);
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a; --surface: #1e293b; --surface-2: #273449;
+            --border: #334155; --text: #f1f5f9; --text-muted: #94a3b8;
+            --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: rgba(59,130,246,0.18);
+            --red: #f87171; --red-soft: rgba(248,113,113,0.15);
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 10px 32px rgba(0,0,0,0.45);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; font-family: "Inter", system-ui, sans-serif;
+            background: var(--bg); color: var(--text);
+            display: grid; place-items: center; transition: background 0.3s, color 0.3s;
+            background-image: radial-gradient(circle at 50% 0%, var(--blue-soft), transparent 35%);
+        }
+        .theme-toggle {
+            position: fixed; top: 18px; right: 18px;
+            background: var(--surface); border: 1px solid var(--border); color: var(--text);
+            width: 42px; height: 42px; border-radius: 12px; cursor: pointer; font-size: 18px;
+            display: grid; place-items: center;
+        }
+        .card {
+            width: min(420px, calc(100vw - 28px));
+            background: var(--surface); padding: 40px 32px;
+            border-radius: 22px; border: 1px solid var(--border); box-shadow: var(--shadow);
+        }
+        .logo {
+            width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 14px;
+            background: url("{% static 'medical/casamed-logo.svg' %}") center/cover no-repeat;
+            display: block; font-size: 0; color: transparent; overflow: hidden;
+        }
+        h1 { margin: 0; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+        .subtitle { text-align: center; color: var(--text-muted); margin: 8px 0 24px; font-size: 14px; }
+        .field {
+            width: 100%; height: 50px; border: 1px solid var(--border); border-radius: 10px;
+            padding: 0 14px; font: inherit; margin-bottom: 12px;
+            background: var(--surface); color: var(--text);
+        }
+        .field:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+        .btn {
+            width: 100%; height: 52px; border: 0; border-radius: 12px;
+            background: var(--blue); color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:hover { background: var(--blue-hover); }
+        .messages { margin-bottom: 12px; }
+        .message {
+            background: var(--red-soft); color: var(--red); padding: 10px 12px;
+            border-radius: 10px; font-size: 13px; margin-bottom: 8px;
+        }
+        .back { display: block; text-align: center; margin-top: 14px; color: var(--text-muted); text-decoration: none; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" id="theme-toggle">🌙</button>
+    <div class="card">
+        <div class="logo">⚙</div>
+        <h1>Administration</h1>
+        <p class="subtitle">Acces reserve aux administrateurs</p>
+
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <input class="field" type="email" name="email" placeholder="Email administrateur" required>
+            <input class="field" type="password" name="password" placeholder="Mot de passe" required>
+            <button class="btn" type="submit">Se connecter</button>
+        </form>
+
+        <a class="back" href="{% url 'portal' %}">← Retour a l'accueil</a>
+    </div>
+
+    <script>
+        const html = document.documentElement;
+        const tg = document.getElementById("theme-toggle");
+        const saved = localStorage.getItem("casamed-theme") || "light";
+        html.setAttribute("data-theme", saved);
+        tg.textContent = saved === "dark" ? "☀" : "🌙";
+        tg.addEventListener("click", () => {
+            const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-theme", next);
+            localStorage.setItem("casamed-theme", next);
+            tg.textContent = next === "dark" ? "☀" : "🌙";
+        });
+    </script>
+</body>
+</html>
